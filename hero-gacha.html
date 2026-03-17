@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hero Gacha Game</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',sans-serif;background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%);min-height:100vh;color:#fff;padding:16px}
+  #app{max-width:680px;margin:0 auto}
+  #header{text-align:center;margin-bottom:20px;padding:20px}
+  #header h1{font-size:28px;font-weight:700;background:linear-gradient(90deg,#f9cb42,#ef8b2c,#e85d24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  #header p{font-size:13px;color:#aaa;margin-top:6px}
+  #stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+  .stat-card{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:12px;padding:12px;text-align:center;backdrop-filter:blur(4px)}
+  .stat-label{font-size:11px;color:#aaa}
+  .stat-val{font-size:22px;font-weight:700;color:#fff}
+  #pity-bar-wrap{margin-bottom:14px;background:rgba(255,255,255,0.05);border-radius:12px;padding:12px;border:1px solid rgba(255,255,255,0.1)}
+  #pity-label{font-size:12px;color:#aaa;margin-bottom:6px}
+  #pity-track{width:100%;height:8px;background:rgba(255,255,255,0.1);border-radius:4px;overflow:hidden}
+  #pity-fill{height:100%;background:linear-gradient(90deg,#ef9f27,#f9cb42);border-radius:4px;transition:width .4s}
+  #pull-btn{width:100%;padding:16px;font-size:16px;font-weight:700;border-radius:12px;border:none;cursor:pointer;background:linear-gradient(135deg,#7F77DD,#534AB7);color:#fff;margin-bottom:16px;transition:transform .1s,opacity .1s;letter-spacing:.5px}
+  #pull-btn:hover{opacity:.9;transform:translateY(-1px)}
+  #pull-btn:active{transform:scale(0.98)}
+  #pull-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  #results-area{min-height:160px}
+  .cards-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .hero-card{border-radius:12px;border:2px solid transparent;padding:10px 6px;text-align:center;cursor:pointer;transition:transform .15s;animation:popIn .35s ease both}
+  .hero-card:hover{transform:translateY(-5px)}
+  @keyframes popIn{from{transform:scale(0.4) translateY(30px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+  .hero-card.N{background:rgba(209,209,199,0.15);border-color:#B4B2A9}
+  .hero-card.R{background:rgba(55,138,221,0.15);border-color:#378ADD}
+  .hero-card.SR{background:rgba(127,119,221,0.2);border-color:#7F77DD}
+  .hero-card.SSR{background:rgba(239,159,39,0.2);border-color:#EF9F27;box-shadow:0 0 12px rgba(249,203,66,0.3)}
+  .hero-icon{font-size:30px;display:block;margin-bottom:6px}
+  .hero-name{font-size:10px;font-weight:700;color:#fff;line-height:1.2}
+  .hero-class{font-size:9px;margin-top:2px;color:#bbb}
+  .rarity-badge{display:inline-block;font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;margin-bottom:5px}
+  .hero-card.N .rarity-badge{background:#888780;color:#fff}
+  .hero-card.R .rarity-badge{background:#378ADD;color:#fff}
+  .hero-card.SR .rarity-badge{background:#7F77DD;color:#fff}
+  .hero-card.SSR .rarity-badge{background:linear-gradient(90deg,#EF9F27,#f9cb42);color:#412402}
+  .rate-info{font-size:11px;color:#888;text-align:center;margin-top:8px;margin-bottom:12px}
+  #history-log{margin-top:8px;font-size:11px;color:#aaa;max-height:80px;overflow-y:auto;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px}
+  #history-log div{padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.05)}
+  #collection{margin-top:20px;background:rgba(255,255,255,0.05);border-radius:12px;padding:14px;border:1px solid rgba(255,255,255,0.1)}
+  #collection h3{font-size:14px;font-weight:600;color:#fff;margin-bottom:10px}
+  .coll-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+  .coll-slot{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:7px;text-align:center;font-size:10px;color:#666}
+  .coll-slot.has{background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:#fff}
+  .coll-slot .coll-icon{font-size:20px;display:block;margin-bottom:2px}
+  .coll-slot .coll-cnt{font-size:9px;color:#aaa}
+  .ssr-flash{animation:ssrFlash .7s ease,popIn .35s ease both}
+  @keyframes ssrFlash{0%,100%{box-shadow:0 0 12px rgba(249,203,66,0.3)}50%{box-shadow:0 0 30px rgba(249,203,66,0.8)}}
+  #refill-btn{width:100%;padding:10px;font-size:13px;font-weight:600;border-radius:8px;border:1px solid rgba(255,255,255,0.2);cursor:pointer;background:rgba(255,255,255,0.07);color:#fff;margin-bottom:8px;transition:background .2s}
+  #refill-btn:hover{background:rgba(255,255,255,0.14)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <h1>⚔️ Hero Gacha ⚔️</h1>
+    <p>สุ่มนักรบตำนาน — 10 ครั้งพร้อมกัน</p>
+  </div>
+
+  <div id="stats">
+    <div class="stat-card"><div class="stat-label">💎 Crystals</div><div class="stat-val" id="crystals">3000</div></div>
+    <div class="stat-card"><div class="stat-label">✨ SSR ที่ได้</div><div class="stat-val" id="ssr-count">0</div></div>
+    <div class="stat-card"><div class="stat-label">🎲 Pity / 90</div><div class="stat-val" id="pity-num">0</div></div>
+  </div>
+
+  <div id="pity-bar-wrap">
+    <div id="pity-label">Pity meter — SSR การันตีที่ 90 pulls</div>
+    <div id="pity-track"><div id="pity-fill" style="width:0%"></div></div>
+  </div>
+
+  <button id="pull-btn" onclick="doPull()">⚔️ สุ่ม 10 ครั้ง (ใช้ 300 crystals)</button>
+  <button id="refill-btn" onclick="refill()">+ เติม Crystals 3000</button>
+
+  <div id="results-area"></div>
+
+  <div class="rate-info">อัตรา: SSR 1.6% &bull; SR 13% &bull; R 30% &bull; N 55.4%</div>
+
+  <div id="history-log"><div style="color:#555">— ประวัติการสุ่ม —</div></div>
+
+  <div id="collection">
+    <h3>📚 Collection ของคุณ</h3>
+    <div class="coll-grid" id="coll-grid"></div>
+  </div>
+</div>
+
+<script>
+const HEROES = [
+  {id:'knight',      name:'อัศวิน',    cls:'นักดาบ',           rarity:'N',   icon:'🗡️'},
+  {id:'archer',      name:'ธนู',       cls:'นักธนู',            rarity:'N',   icon:'🏹'},
+  {id:'mage',        name:'จอมเวทย์',  cls:'เวทมนต์',          rarity:'N',   icon:'🔮'},
+  {id:'monk',        name:'พระ',       cls:'นักพรต',            rarity:'N',   icon:'✊'},
+  {id:'rogue',       name:'โจร',       cls:'นักลอบ',            rarity:'R',   icon:'🗡️'},
+  {id:'paladin',     name:'พาลาดิน',   cls:'นักรบศักดิ์สิทธิ์', rarity:'R',  icon:'🛡️'},
+  {id:'ranger',      name:'เรนเจอร์',  cls:'นักล่า',            rarity:'R',   icon:'🌿'},
+  {id:'necro',       name:'เนกโร',     cls:'ปลุกผี',            rarity:'R',   icon:'💀'},
+  {id:'warlord',     name:'วอร์ลอร์ด', cls:'จอมทัพ',            rarity:'SR',  icon:'⚔️'},
+  {id:'shaman',      name:'หมอผี',     cls:'เวทศักดิ์สิทธิ์',  rarity:'SR',  icon:'🌀'},
+  {id:'valkyrie',    name:'วาลคีรี',   cls:'เทพนักรบ',          rarity:'SR',  icon:'🪽'},
+  {id:'dragonknight',name:'ดราก้อน',   cls:'อัศวินมังกร',       rarity:'SR',  icon:'🐉'},
+  {id:'zeus',        name:'ซุส',       cls:'เทพสายฟ้า',         rarity:'SSR', icon:'⚡'},
+  {id:'fenrir',      name:'เฟนริร์',   cls:'หมาป่าสวรรค์',     rarity:'SSR', icon:'🐺'},
+  {id:'aurora',      name:'ออโรร่า',   cls:'ราชินีแสงเหนือ',   rarity:'SSR', icon:'🌟'},
+  {id:'hades',       name:'เฮดีส',     cls:'เทพแห่งนรก',       rarity:'SSR', icon:'💎'},
+];
+
+const RATES = {N:0.554, R:0.30, SR:0.13, SSR:0.016};
+const RARITY_ORDER = ['SSR','SR','R','N'];
+let crystals = 3000, ssrCount = 0, pity = 0;
+let collection = {};
+HEROES.forEach(h => collection[h.id] = 0);
+
+function weightedPick(forcedRarity) {
+  const pool = HEROES.filter(h => forcedRarity ? h.rarity === forcedRarity : true);
+  if (forcedRarity) return pool[Math.floor(Math.random()*pool.length)];
+  const r = Math.random();
+  let rarity;
+  if (r < RATES.SSR) rarity = 'SSR';
+  else if (r < RATES.SSR + RATES.SR) rarity = 'SR';
+  else if (r < RATES.SSR + RATES.SR + RATES.R) rarity = 'R';
+  else rarity = 'N';
+  const filtered = HEROES.filter(h => h.rarity === rarity);
+  return filtered[Math.floor(Math.random()*filtered.length)];
+}
+
+function doPull() {
+  if (crystals < 300) { alert('Crystals ไม่พอ! กดเติม Crystals ด้านบนได้เลย'); return; }
+  crystals -= 300;
+  const results = [];
+  let ssrForced = false;
+  for (let i = 0; i < 10; i++) {
+    pity++;
+    let hero;
+    if (pity >= 90 && !ssrForced) { hero = weightedPick('SSR'); pity = 0; ssrForced = true; }
+    else { hero = weightedPick(null); if (hero.rarity === 'SSR') { pity = 0; ssrForced = true; } }
+    results.push(hero);
+    collection[hero.id]++;
+    if (hero.rarity === 'SSR') ssrCount++;
+  }
+  results.sort((a,b) => RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity));
+  renderResults(results);
+  updateStats();
+  addLog(results);
+}
+
+function refill() {
+  crystals += 3000;
+  updateStats();
+}
+
+function renderResults(results) {
+  const area = document.getElementById('results-area');
+  const grid = document.createElement('div');
+  grid.className = 'cards-grid';
+  results.forEach((h, i) => {
+    const card = document.createElement('div');
+    card.className = 'hero-card ' + h.rarity + (h.rarity === 'SSR' ? ' ssr-flash' : '');
+    card.style.animationDelay = (i * 0.06) + 's';
+    card.innerHTML = `<span class="rarity-badge">${h.rarity}</span><span class="hero-icon">${h.icon}</span><div class="hero-name">${h.name}</div><div class="hero-class">${h.cls}</div>`;
+    grid.appendChild(card);
+  });
+  area.innerHTML = '';
+  area.appendChild(grid);
+  renderCollection();
+}
+
+function updateStats() {
+  document.getElementById('crystals').textContent = crystals;
+  document.getElementById('ssr-count').textContent = ssrCount;
+  document.getElementById('pity-num').textContent = pity;
+  document.getElementById('pity-fill').style.width = Math.min(100, Math.round(pity/90*100)) + '%';
+  const btn = document.getElementById('pull-btn');
+  btn.disabled = crystals < 300;
+  btn.textContent = crystals >= 300 ? '⚔️ สุ่ม 10 ครั้ง (ใช้ 300 crystals)' : 'Crystals หมดแล้ว!';
+}
+
+function addLog(results) {
+  const log = document.getElementById('history-log');
+  const ssrs = results.filter(h => h.rarity === 'SSR');
+  const srs = results.filter(h => h.rarity === 'SR');
+  let msg = '🎲 ';
+  if (ssrs.length) msg += ssrs.map(h => '✨' + h.name + '(SSR)').join(' ') + ' ';
+  if (srs.length) msg += srs.map(h => h.name + '(SR)').join(' ') + ' ';
+  if (!ssrs.length && !srs.length) msg += 'N/R เท่านั้น';
+  const el = document.createElement('div');
+  el.textContent = msg;
+  log.insertBefore(el, log.children[1] || null);
+}
+
+function renderCollection() {
+  const grid = document.getElementById('coll-grid');
+  grid.innerHTML = '';
+  HEROES.forEach(h => {
+    const cnt = collection[h.id];
+    const slot = document.createElement('div');
+    slot.className = 'coll-slot' + (cnt > 0 ? ' has' : '');
+    slot.innerHTML = `<span class="coll-icon">${h.icon}</span><div>${h.name}</div><div class="coll-cnt">${cnt > 0 ? 'x' + cnt : '-'}</div>`;
+    grid.appendChild(slot);
+  });
+}
+
+renderCollection();
+updateStats();
+</script>
+</body>
+</html>
